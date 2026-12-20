@@ -6,6 +6,7 @@ The API is frozen: every export has its final name and documentation. The sealed
 
 ### Breaking changes from 0.1
 
+- Needs Node 20 or later (Node 18 is past its end of life). Tested on Node 20, 22 and 24.
 - **`tweetnacl` is a peer dependency**, no longer a dependency, so the app and driveseal share one copy and a random source set with `nacl.setPRNG` reaches driveseal.
   *Migration:* npm 7 and later install it for you. With other package managers, add it: `npm install tweetnacl`.
 - **`concatBytes`, `listQuery` and `quoteQuery` are no longer exported.** They were internal helpers.

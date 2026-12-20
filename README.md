@@ -30,7 +30,7 @@ npm install driveseal tweetnacl
 
 `tweetnacl` is a peer dependency, so your app and driveseal share one copy (npm 7+ installs it for you).
 
-Browsers and Node 18+ need nothing else. **React Native / Expo** needs a secure random source for keys and nonces: see [React Native and Expo](#react-native-and-expo).
+Browsers and Node 20+ need nothing else. **React Native / Expo** needs a secure random source for keys and nonces: see [React Native and Expo](#react-native-and-expo).
 
 ## Quick start
 
