@@ -21,8 +21,13 @@ export interface SqlDb {
   getAllAsync<T>(sql: string, params: SqlValue[]): Promise<T[]>;
   /** The first row a query returns, or null. */
   getFirstAsync<T>(sql: string, params: SqlValue[]): Promise<T | null>;
-  /** Runs `task` in one transaction, committing when it resolves and rolling back when it throws. */
-  withTransactionAsync(task: (tx: SqlDb) => Promise<void>): Promise<void>;
+  /**
+   * Runs `task` in one transaction, committing when it resolves and rolling
+   * back when it throws. Pass the transaction's own handle as `tx` if the
+   * binding has one; without it, statements run on this object (as with
+   * `expo-sqlite`'s `withTransactionAsync`).
+   */
+  withTransactionAsync(task: (tx?: SqlDb) => Promise<void>): Promise<void>;
 }
 
 /** Bytes go into the JSON as base64. */
@@ -87,7 +92,8 @@ async function columnNames(db: SqlDb, table: string): Promise<string[]> {
 export async function takeSnapshot(db: SqlDb, options: SnapshotOptions = {}): Promise<Snapshot> {
   const skip = options.skipTables ?? [];
   let snapshot: Snapshot | null = null;
-  await db.withTransactionAsync(async (tx) => {
+  await db.withTransactionAsync(async (handle) => {
+    const tx = handle ?? db;
     const version = await tx.getFirstAsync<{ user_version: number }>('PRAGMA user_version', []);
     const tables: Record<string, TableRows> = {};
     for (const table of await tableNames(tx, skip)) {
@@ -120,7 +126,8 @@ export async function restoreSnapshot(db: SqlDb, snapshot: Snapshot, options: Sn
   if (!isSnapshot(snapshot)) throw new SnapshotMismatch('Not a snapshot');
   const skip = options.skipTables ?? [];
   const known = new Set(await tableNames(db, skip));
-  await db.withTransactionAsync(async (tx) => {
+  await db.withTransactionAsync(async (handle) => {
+    const tx = handle ?? db;
     for (const [table, { columns, rows }] of Object.entries(snapshot.tables)) {
       if (skip.includes(table)) continue;
       if (!known.has(table)) throw new SnapshotMismatch(`No table ${table} at schema ${snapshot.schema}`);

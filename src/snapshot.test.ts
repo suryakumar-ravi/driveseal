@@ -122,6 +122,17 @@ describe('restoreSnapshot', () => {
   });
 });
 
+describe('a binding whose transactions give no handle', () => {
+  it('takes and restores on the database itself', async () => {
+    const plain = (s: ReturnType<typeof fresh>): SqlDb => ({ ...s, withTransactionAsync: (task) => s.withTransactionAsync(() => task()) });
+    const snap = await takeSnapshot(plain(filled()), { skipTables: ['cache'] });
+    expect(snap.tables.notes.rows).toHaveLength(2);
+    const target = fresh();
+    await restoreSnapshot(plain(target), snap);
+    expect(target.db.prepare('SELECT count(*) AS n FROM notes').get()).toEqual({ n: 2 });
+  });
+});
+
 describe('isSnapshot', () => {
   it('checks the shape', () => {
     expect(isSnapshot({ schema: 0, tables: {} })).toBe(true);
