@@ -71,6 +71,15 @@ describe('list', () => {
     expect(calls[0].headers.Authorization).toBe('Bearer token-1');
   });
 
+  it('lists one page of the newest files, or files by their marks', async () => {
+    const { client, calls } = fakeDrive([json(200, { files: [{ id: 'n' }], nextPageToken: 'more' }), json(200, { files: [] })]);
+    expect(await client.list({ name: 'backup', orderBy: 'modifiedTime desc', pageSize: 20, maxPages: 1 })).toHaveLength(1);
+    expect(calls).toHaveLength(1);
+    expect(new URL(calls[0].url).searchParams.get('pageSize')).toBe('20');
+    await client.list({ appProperties: { kind: 'item' } });
+    expect(new URL(calls[1].url).searchParams.get('q')).toBe("appProperties has { key='kind' and value='item' } and trashed = false");
+  });
+
   it('stops after maxPages', async () => {
     const { client, calls } = fakeDrive([json(200, { files: [], nextPageToken: 'a' }), json(200, { files: [], nextPageToken: 'b' })]);
     await client.list({ maxPages: 2 });
@@ -108,6 +117,16 @@ describe('upload', () => {
     expect(JSON.parse(calls[0].body as string)).toEqual({ name: 'backup', parents: ['appDataFolder'], mimeType: 'text/plain' });
     expect(calls[1]).toMatchObject({ url: 'https://upload.example/session', method: 'PUT' });
     expect(utf8Decode(calls[1].body as Uint8Array)).toBe(big);
+  });
+
+  it('uses a resumable session for a small file when asked', async () => {
+    const { client, calls } = fakeDrive([new Response(null, { status: 200, headers: { Location: 'https://upload.example/s2' } }), json(200, { id: 'small', appProperties: { uid: 'u1' } })]);
+    const file = await client.upload({ name: 'backup', data: 'abc', appProperties: { uid: 'u1' }, resumable: true });
+    expect(new URL(calls[0].url).searchParams.get('uploadType')).toBe('resumable');
+    expect(calls[0].headers['X-Upload-Content-Length']).toBe('3');
+    expect(JSON.parse(calls[0].body as string)).toEqual({ name: 'backup', parents: ['appDataFolder'], mimeType: 'text/plain', appProperties: { uid: 'u1' } });
+    expect(utf8Decode(calls[1].body as Uint8Array)).toBe('abc');
+    expect(file).toMatchObject({ id: 'small', size: 3, appProperties: { uid: 'u1' } });
   });
 
   it('fails clearly when no upload session starts', async () => {

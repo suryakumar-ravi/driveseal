@@ -85,13 +85,19 @@ export interface UploadInput {
   mimeType?: string;
   /** Key/value marks to find the file by later. */
   appProperties?: Record<string, string>;
+  /**
+   * Send through a resumable session (two requests) whatever the size.
+   * Default: one multipart request up to `MULTIPART_MAX`, a resumable session
+   * past it. The stored file is the same either way.
+   */
+  resumable?: boolean;
 }
 
 /** The calls `createDriveClient` gives. Each throws `DriveError` when Drive fails. */
 export interface DriveClient {
   /** Every matching file in the app data folder, page by page. Trashed files are left out. */
   list(query?: ListQuery): Promise<DriveFile[]>;
-  /** Creates a file in the app data folder. */
+  /** Creates a file in the app data folder: multipart up to `MULTIPART_MAX`, resumable past it or when asked. */
   upload(input: UploadInput): Promise<DriveFile>;
   /** A file's bytes. */
   download(id: string): Promise<Uint8Array>;
@@ -252,7 +258,9 @@ export function createDriveClient(options: DriveClientOptions): DriveClient {
       const bytes = typeof input.data === 'string' ? utf8Encode(input.data) : input.data;
       const mimeType = input.mimeType ?? (typeof input.data === 'string' ? 'text/plain' : 'application/octet-stream');
       const meta = { name: input.name, parents: ['appDataFolder'], mimeType, ...(input.appProperties ? { appProperties: input.appProperties } : {}) };
-      return bytes.length <= MULTIPART_MAX ? multipart(meta, bytes, mimeType, bytes.length) : resumable(meta, bytes, mimeType, bytes.length);
+      return bytes.length <= MULTIPART_MAX && !input.resumable
+        ? multipart(meta, bytes, mimeType, bytes.length)
+        : resumable(meta, bytes, mimeType, bytes.length);
     },
 
     async download(id) {
