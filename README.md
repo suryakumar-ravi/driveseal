@@ -1,5 +1,9 @@
 # driveseal
 
+[![npm](https://img.shields.io/npm/v/driveseal.svg)](https://www.npmjs.com/package/driveseal) [![CI](https://github.com/suryakumar-ravi/driveseal/actions/workflows/ci.yml/badge.svg)](https://github.com/suryakumar-ravi/driveseal/actions/workflows/ci.yml)
+
+On npm: **[driveseal](https://www.npmjs.com/package/driveseal)**
+
 **End-to-end encrypted backups to Google Drive's hidden app data folder, for React Native / Expo, browsers and Node.** Encrypt on the device with a key the app holds, upload to the `appDataFolder` the user can't browse, and restore on a new device. Includes SQLite backup and restore.
 
 ## What it solves
