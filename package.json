@@ -1,21 +1,39 @@
 {
   "name": "driveseal",
   "version": "0.1.0",
-  "description": "Sealed backups in Google Drive's hidden app folder: chunked XSalsa20-Poly1305 encryption that detects reordered, dropped or cut-off chunks, a small appDataFolder client, and SQLite snapshots.",
+  "description": "End-to-end encrypted backup and restore to Google Drive's hidden appDataFolder (app data) for React Native, Expo, browsers and Node: chunked XSalsa20-Poly1305 encryption, a small Drive REST client, and SQLite backup and restore.",
   "keywords": [
     "backup",
+    "encrypted-backup",
     "encryption",
     "google-drive",
+    "drive-api",
     "appdatafolder",
+    "app-data",
+    "end-to-end-encryption",
+    "e2ee",
+    "react-native",
+    "expo",
+    "expo-sqlite",
+    "sqlite-backup",
+    "sqlite",
+    "restore",
     "secretbox",
     "xsalsa20-poly1305",
     "tweetnacl",
-    "sqlite",
-    "react-native",
-    "end-to-end"
+    "client-side-encryption",
+    "offline-first"
   ],
   "license": "MIT",
   "author": "Surya",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/suryakumar-ravi/driveseal.git"
+  },
+  "homepage": "https://github.com/suryakumar-ravi/driveseal#readme",
+  "bugs": {
+    "url": "https://github.com/suryakumar-ravi/driveseal/issues"
+  },
   "type": "module",
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
