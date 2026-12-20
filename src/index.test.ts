@@ -1,6 +1,9 @@
-import { DatabaseSync } from 'node:sqlite';
+import type { DatabaseSync } from 'node:sqlite';
 import { describe, expect, it } from 'vitest';
 import * as ds from './index.js';
+
+// node:sqlite arrived in Node 22.5; on older Node the database tests are skipped.
+const sqlite = await import('node:sqlite').catch(() => null);
 
 describe('driveseal', () => {
   it('exports exactly its public API', () => {
@@ -35,7 +38,7 @@ describe('driveseal', () => {
     ]);
   });
 
-  it('backs a database up to a stand-in Drive and restores it', async () => {
+  it.skipIf(!sqlite)('backs a database up to a stand-in Drive and restores it', async () => {
     const files = new Map<string, Uint8Array>();
     const fakeFetch: typeof fetch = async (input, init = {}) => {
       const url = new URL(String(input));
@@ -53,7 +56,7 @@ describe('driveseal', () => {
     const drive = ds.createDriveClient({ getToken: async () => 't', fetch: fakeFetch });
     const key = ds.generateKey();
 
-    const source = new DatabaseSync(':memory:');
+    const source = new sqlite!.DatabaseSync(':memory:');
     source.exec("CREATE TABLE t (a TEXT, b BLOB); INSERT INTO t VALUES ('one', x'00ff'); PRAGMA user_version = 1;");
     const db = (d: DatabaseSync): ds.SqlDb => ({
       runAsync: async (q, p) => d.prepare(q).run(...(p as never[])),
@@ -67,7 +70,7 @@ describe('driveseal', () => {
     const back = await ds.openJson(await drive.downloadText(uploaded.id), key);
     expect(ds.isSnapshot(back)).toBe(true);
 
-    const target = new DatabaseSync(':memory:');
+    const target = new sqlite!.DatabaseSync(':memory:');
     target.exec('CREATE TABLE t (a TEXT, b BLOB); PRAGMA user_version = 1;');
     await ds.restoreSnapshot(db(target), back as ds.Snapshot);
     const row = target.prepare('SELECT a, b FROM t').get() as { a: string; b: Uint8Array };

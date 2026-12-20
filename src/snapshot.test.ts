@@ -1,6 +1,9 @@
-import { DatabaseSync, type SQLInputValue } from 'node:sqlite';
+import type { DatabaseSync, SQLInputValue } from 'node:sqlite';
 import { describe, expect, it } from 'vitest';
 import { isSnapshot, restoreSnapshot, SnapshotMismatch, takeSnapshot, type Snapshot, type SqlDb, type SqlValue } from './snapshot.js';
+
+// node:sqlite arrived in Node 22.5; on older Node the database tests are skipped.
+const sqlite = await import('node:sqlite').catch(() => null);
 
 /** The SqlDb calls over Node's own SQLite. */
 function sqlDb(db: DatabaseSync): SqlDb & { db: DatabaseSync; sql: string[] } {
@@ -41,7 +44,7 @@ const SCHEMA = `
 `;
 
 function fresh() {
-  const db = new DatabaseSync(':memory:');
+  const db = new sqlite!.DatabaseSync(':memory:');
   db.exec(SCHEMA);
   return sqlDb(db);
 }
@@ -56,7 +59,7 @@ function filled() {
   return s;
 }
 
-describe('takeSnapshot', () => {
+describe.skipIf(!sqlite)('takeSnapshot', () => {
   it('reads every table, its columns and rows, and the schema version', async () => {
     const snap = await takeSnapshot(filled());
     expect(snap.schema).toBe(3);
@@ -78,7 +81,7 @@ describe('takeSnapshot', () => {
   });
 });
 
-describe('restoreSnapshot', () => {
+describe.skipIf(!sqlite)('restoreSnapshot', () => {
   it('puts every row back into an empty database', async () => {
     const snap = JSON.parse(JSON.stringify(await takeSnapshot(filled()))) as Snapshot;
     const target = fresh();
@@ -122,7 +125,7 @@ describe('restoreSnapshot', () => {
   });
 });
 
-describe('a binding whose transactions give no handle', () => {
+describe.skipIf(!sqlite)('a binding whose transactions give no handle', () => {
   it('takes and restores on the database itself', async () => {
     const plain = (s: ReturnType<typeof fresh>): SqlDb => ({ ...s, withTransactionAsync: (task) => s.withTransactionAsync(() => task()) });
     const snap = await takeSnapshot(plain(filled()), { skipTables: ['cache'] });

@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
-import { DatabaseSync, type SQLInputValue } from 'node:sqlite';
+import type { DatabaseSync, SQLInputValue } from 'node:sqlite';
 import nacl from 'tweetnacl';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { fromBase64, toBase64, utf8Encode } from './bytes.js';
@@ -9,6 +9,9 @@ import { openJson, sealJson } from './json.js';
 import { open, seal } from './seal.js';
 import { restoreSnapshot, takeSnapshot, type Snapshot, type SqlDb, type SqlValue } from './snapshot.js';
 import { planRestore, planSync } from './sync.js';
+
+// node:sqlite arrived in Node 22.5; on older Node the database tests are skipped.
+const sqlite = await import('node:sqlite').catch(() => null);
 
 /*
  * Data sealed by an earlier implementation of the same format, with its own
@@ -171,7 +174,7 @@ describe('item files from an earlier implementation', () => {
 
 describe('sealed JSON from an earlier implementation', () => {
   function database(statements: string[]): SqlDb & { db: DatabaseSync } {
-    const db = new DatabaseSync(':memory:');
+    const db = new sqlite!.DatabaseSync(':memory:');
     for (const s of statements) db.exec(s);
     const args = (p: SqlValue[]) => p as SQLInputValue[];
     const out: SqlDb & { db: DatabaseSync } = {
@@ -189,7 +192,7 @@ describe('sealed JSON from an earlier implementation', () => {
     expect(await openJson(fx.json.text, key, fast)).toBeNull();
   });
 
-  it('holds the same snapshot of the same database, and seals to the same text', async () => {
+  it.skipIf(!sqlite)('holds the same snapshot of the same database, and seals to the same text', async () => {
     const source = database([...fx.json.schema, ...fx.json.rows]);
     const snapshot = await takeSnapshot(source, { skipTables: fx.json.skipTables });
     expect(snapshot).toEqual(fx.json.value.db);
@@ -197,7 +200,7 @@ describe('sealed JSON from an earlier implementation', () => {
     expect(await sealJson({ ...fx.json.value, db: snapshot }, key, { magic, ...fast })).toBe(fx.json.text);
   });
 
-  it('restores its snapshot into an empty database', async () => {
+  it.skipIf(!sqlite)('restores its snapshot into an empty database', async () => {
     const value = (await openJson(fx.json.text, key, { magic, ...fast })) as { db: Snapshot };
     const target = database(fx.json.schema);
     await restoreSnapshot(target, value.db, { skipTables: fx.json.skipTables });
