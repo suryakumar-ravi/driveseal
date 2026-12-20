@@ -89,6 +89,7 @@ describe('seal and open', () => {
     const sealed = await seal(bytes(10), key, { magic, ...fast });
     expect(await open(sealed, key, { magic, ...fast })).toEqual(bytes(10));
     expect(await open(sealed, key, fast)).toBeNull();
+    expect(await open(sealed, key, { magic: Uint8Array.of(1, 2, 3, 4), ...fast })).toEqual(bytes(10));
     await expect(seal(bytes(1), key, { magic: [1, 2, 3] })).rejects.toThrow(TypeError);
     await expect(seal(bytes(1), key, { magic: [1, 2, 3, 256] })).rejects.toThrow(TypeError);
   });

@@ -1,15 +1,18 @@
-export { concatBytes, fromBase64, toBase64, utf8Decode, utf8Encode } from './bytes.js';
+/**
+ * driveseal: sealed backups in Google Drive's hidden app data folder.
+ *
+ * @packageDocumentation
+ */
+export { fromBase64, toBase64, utf8Decode, utf8Encode } from './bytes.js';
 export { DEFAULT_CHUNK_SIZE, DEFAULT_MAGIC, generateKey, KEY_LENGTH, open, seal, type OpenOptions, type SealOptions } from './seal.js';
 export { openJson, sealJson } from './json.js';
-export { hmacSha512, opaqueName, openItem, sealItem, type ItemOptions, type NameOptions } from './items.js';
+export { hmacSha512, opaqueName, openItem, sealItem, type NameOptions, type OpenItemOptions, type SealItemOptions } from './items.js';
 export { planRestore, planSync, runInTurns, type LocalItem, type NamedFile, type SyncPlan } from './sync.js';
 export {
   createDriveClient,
   DRIVE_APPDATA_SCOPE,
   DriveError,
-  listQuery,
   MULTIPART_MAX,
-  quoteQuery,
   type DriveClient,
   type DriveClientOptions,
   type DriveFile,

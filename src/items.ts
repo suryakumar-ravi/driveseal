@@ -16,13 +16,23 @@ const NEWLINE = 0x0a;
 const MAX_HEAD = 1024;
 const BLOCK = 128;
 
-export interface ItemOptions extends SealOptions {
-  /** The header's field name. Default `id`. */
+/** Options for `sealItem`. */
+export interface SealItemOptions extends SealOptions {
+  /** The header's field name. Default `id`. Both sides must use the same. */
   field?: string;
 }
 
-/** Seals an item's bytes behind a header line `{"<field>":"<id>"}`. */
-export async function sealItem(id: string, bytes: Uint8Array, key: Uint8Array, options: ItemOptions = {}): Promise<Uint8Array> {
+/** Options for `openItem`. */
+export interface OpenItemOptions extends OpenOptions {
+  /** The header's field name. Default `id`. Both sides must use the same. */
+  field?: string;
+}
+
+/**
+ * Seals an item's bytes behind a header line `{"<field>":"<id>"}` and a
+ * newline. Throws a RangeError when the header line is over 1024 bytes.
+ */
+export async function sealItem(id: string, bytes: Uint8Array, key: Uint8Array, options: SealItemOptions = {}): Promise<Uint8Array> {
   const head = utf8Encode(JSON.stringify({ [options.field ?? 'id']: id }));
   if (head.length > MAX_HEAD) throw new RangeError('the id is too long');
   const plain = new Uint8Array(head.length + 1 + bytes.length);
@@ -33,7 +43,7 @@ export async function sealItem(id: string, bytes: Uint8Array, key: Uint8Array, o
 }
 
 /** Item `id`'s bytes, or null if the file won't open with the key or holds another item. */
-export async function openItem(sealed: Uint8Array, key: Uint8Array, id: string, options: OpenOptions & { field?: string } = {}): Promise<Uint8Array | null> {
+export async function openItem(sealed: Uint8Array, key: Uint8Array, id: string, options: OpenItemOptions = {}): Promise<Uint8Array | null> {
   const plain = await open(sealed, key, options);
   if (!plain) return null;
   const end = plain.indexOf(NEWLINE);
@@ -47,7 +57,7 @@ export async function openItem(sealed: Uint8Array, key: Uint8Array, id: string, 
   return plain.slice(end + 1);
 }
 
-/** HMAC-SHA-512 (RFC 2104) with tweetnacl's SHA-512. */
+/** HMAC-SHA-512 (RFC 2104) with tweetnacl's SHA-512: 64 bytes. */
 export function hmacSha512(key: Uint8Array, message: Uint8Array): Uint8Array {
   const k = new Uint8Array(BLOCK);
   k.set(key.length > BLOCK ? nacl.hash(key) : key);
@@ -62,6 +72,7 @@ export function hmacSha512(key: Uint8Array, message: Uint8Array): Uint8Array {
   return nacl.hash(outer);
 }
 
+/** Options for `opaqueName`. */
 export interface NameOptions {
   /** Text before the hash, such as `item-`. Default none. */
   prefix?: string;
@@ -73,6 +84,9 @@ export interface NameOptions {
  * A file name for item `id` that only someone with the key can link to it:
  * the prefix and the first 16 bytes, in hex, of
  * HMAC-SHA-512(key, UTF-8(tag) || 0x00 || UTF-8(id)).
+ *
+ * Files already stored under names made another way keep them: pass your own
+ * naming function as `nameOf` to `planSync` and `planRestore` instead.
  */
 export function opaqueName(key: Uint8Array, id: string, options: NameOptions = {}): string {
   const tag = utf8Encode(options.tag ?? 'driveseal-name');

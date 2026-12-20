@@ -3,6 +3,38 @@ import { describe, expect, it } from 'vitest';
 import * as ds from './index.js';
 
 describe('driveseal', () => {
+  it('exports exactly its public API', () => {
+    expect(Object.keys(ds).sort()).toEqual([
+      'DEFAULT_CHUNK_SIZE',
+      'DEFAULT_MAGIC',
+      'DRIVE_APPDATA_SCOPE',
+      'DriveError',
+      'KEY_LENGTH',
+      'MULTIPART_MAX',
+      'SnapshotMismatch',
+      'createDriveClient',
+      'fromBase64',
+      'generateKey',
+      'hmacSha512',
+      'isSnapshot',
+      'opaqueName',
+      'open',
+      'openItem',
+      'openJson',
+      'planRestore',
+      'planSync',
+      'restoreSnapshot',
+      'runInTurns',
+      'seal',
+      'sealItem',
+      'sealJson',
+      'takeSnapshot',
+      'toBase64',
+      'utf8Decode',
+      'utf8Encode',
+    ]);
+  });
+
   it('backs a database up to a stand-in Drive and restores it', async () => {
     const files = new Map<string, Uint8Array>();
     const fakeFetch: typeof fetch = async (input, init = {}) => {

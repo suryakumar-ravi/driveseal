@@ -21,7 +21,8 @@ describe('sealed JSON', () => {
     expect(await openJson('not base64!', key)).toBeNull();
   });
 
-  it('refuses a value with no JSON form', async () => {
+  it('refuses a value with no JSON form, and null', async () => {
     await expect(sealJson(undefined, key)).rejects.toThrow(TypeError);
+    await expect(sealJson(null, key)).rejects.toThrow(TypeError);
   });
 });

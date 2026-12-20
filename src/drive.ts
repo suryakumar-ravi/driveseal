@@ -36,7 +36,9 @@ export interface DriveFile {
 /** A Drive call that failed. `status` 0 means no connection; `reason` is Google's, such as `storageQuotaExceeded`. */
 export class DriveError extends Error {
   constructor(
+    /** The HTTP status, or 0 when Drive couldn't be reached. */
     readonly status: number,
+    /** Google's reason, such as `storageQuotaExceeded` or `notFound`; `network` with no connection, `http` when Drive gave none. */
     readonly reason: string,
     message: string,
   ) {
@@ -45,6 +47,7 @@ export class DriveError extends Error {
   }
 }
 
+/** Options for `createDriveClient`. */
 export interface DriveClientOptions {
   /** An access token with the `drive.appdata` scope. Called before every request. */
   getToken: () => Promise<string>;
@@ -58,20 +61,23 @@ export interface DriveClientOptions {
   retries?: number;
 }
 
+/** Which files `list` returns, and how. */
 export interface ListQuery {
   /** Only files with exactly this name. */
   name?: string;
   /** Only files with all of these marks. */
   appProperties?: Record<string, string>;
-  /** Drive's sort order, such as `modifiedTime desc`. Default: Drive's own. */
+  /** Drive's sort order, such as `modifiedTime desc` for newest first. Default: Drive's own. */
   orderBy?: string;
   /** Files per request, up to 1000. Default 1000. */
   pageSize?: number;
-  /** Stop after this many pages. Default 100. */
+  /** Stop after this many pages. Default 100. With `pageSize: 20, maxPages: 1`, at most 20 files. */
   maxPages?: number;
 }
 
+/** A file for `upload`. */
 export interface UploadInput {
+  /** The file's name. Names need not be unique in Drive. */
   name: string;
   /** Bytes, or text sent as UTF-8. */
   data: Uint8Array | string;
@@ -81,6 +87,7 @@ export interface UploadInput {
   appProperties?: Record<string, string>;
 }
 
+/** The calls `createDriveClient` gives. Each throws `DriveError` when Drive fails. */
 export interface DriveClient {
   /** Every matching file in the app data folder, page by page. Trashed files are left out. */
   list(query?: ListQuery): Promise<DriveFile[]>;
@@ -103,12 +110,12 @@ interface DriveFileJson {
   appProperties?: Record<string, string>;
 }
 
-/** A string inside a Drive query, quoted. */
+/** A string inside a Drive query, quoted. Internal. */
 export function quoteQuery(value: string): string {
   return `'${value.replace(/\\/g, '\\\\').replace(/'/g, "\\'")}'`;
 }
 
-/** The Drive query for `list`. */
+/** The Drive query for `list`. Internal. */
 export function listQuery(query: Pick<ListQuery, 'name' | 'appProperties'> = {}): string {
   const parts: string[] = [];
   if (query.name !== undefined) parts.push(`name = ${quoteQuery(query.name)}`);
@@ -149,7 +156,10 @@ async function failure(res: Response): Promise<DriveError> {
   return new DriveError(res.status, reason, body?.error?.message ?? `Google Drive answered ${res.status}`);
 }
 
-/** A client for the app data folder. */
+/**
+ * A client for the app data folder. It never signs anyone in: `getToken`
+ * gives it an OAuth access token with the `drive.appdata` scope.
+ */
 export function createDriveClient(options: DriveClientOptions): DriveClient {
   const fetchFn = options.fetch ?? ((input, init) => fetch(input, init));
   const wait = options.wait ?? ((ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms)));

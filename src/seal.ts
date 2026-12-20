@@ -26,19 +26,25 @@ export const DEFAULT_CHUNK_SIZE = 256 * 1024;
 const PREFIX = 16;
 const LENGTH = 4;
 
-export interface SealOptions {
-  /** Plain bytes per chunk. Default: `DEFAULT_CHUNK_SIZE`. Readers don't need to know it. */
-  chunkSize?: number;
+/** Options for `open`. */
+export interface OpenOptions {
   /**
    * Called between chunks, to let other work run on a slow device. Default:
    * yields to the event loop with `setTimeout(0)`. Pass `null` not to pause.
    */
   pause?: (() => Promise<void>) | null;
-  /** Four bytes at the start that mark the format. Default: `DEFAULT_MAGIC`. Both sides must use the same. */
-  magic?: readonly number[];
+  /**
+   * Four bytes at the start that mark the format. Default: `DEFAULT_MAGIC`.
+   * Data sealed with one magic opens only with the same magic.
+   */
+  magic?: ArrayLike<number>;
 }
 
-export type OpenOptions = Pick<SealOptions, 'pause' | 'magic'>;
+/** Options for `seal`. */
+export interface SealOptions extends OpenOptions {
+  /** Plain bytes per chunk. Default: `DEFAULT_CHUNK_SIZE`. Readers don't need to know it. */
+  chunkSize?: number;
+}
 
 const yieldToLoop = () => new Promise<void>((resolve) => setTimeout(resolve, 0));
 
@@ -46,9 +52,10 @@ function checkKey(key: Uint8Array): void {
   if (!(key instanceof Uint8Array) || key.length !== KEY_LENGTH) throw new TypeError(`the key must be ${KEY_LENGTH} bytes`);
 }
 
-function checkMagic(magic: readonly number[]): Uint8Array {
-  if (magic.length !== 4 || magic.some((b) => !Number.isInteger(b) || b < 0 || b > 255)) throw new TypeError('magic must be 4 bytes');
-  return Uint8Array.from(magic);
+function checkMagic(magic: ArrayLike<number>): Uint8Array {
+  const bytes = Array.from(magic);
+  if (bytes.length !== 4 || bytes.some((b) => !Number.isInteger(b) || b < 0 || b > 255)) throw new TypeError('magic must be 4 bytes');
+  return Uint8Array.from(bytes);
 }
 
 function nonceFor(prefix: Uint8Array, index: number, last: boolean): Uint8Array {
@@ -60,12 +67,19 @@ function nonceFor(prefix: Uint8Array, index: number, last: boolean): Uint8Array 
   return nonce;
 }
 
-/** A new random key. */
+/**
+ * A new random 32-byte key, from tweetnacl's random source
+ * (`crypto.getRandomValues`, or whatever was given to `nacl.setPRNG`).
+ */
 export function generateKey(): Uint8Array {
   return nacl.randomBytes(KEY_LENGTH);
 }
 
-/** Seals bytes with a 32-byte key. Empty input seals to one empty chunk. */
+/**
+ * Seals bytes with a 32-byte key: chunked XSalsa20-Poly1305 whose nonces carry
+ * each chunk's index and a last-chunk flag. Empty input seals to one empty
+ * chunk. Throws a TypeError on a key that isn't 32 bytes or a bad magic.
+ */
 export async function seal(plain: Uint8Array, key: Uint8Array, options: SealOptions = {}): Promise<Uint8Array> {
   checkKey(key);
   const magic = checkMagic(options.magic ?? DEFAULT_MAGIC);
@@ -85,7 +99,11 @@ export async function seal(plain: Uint8Array, key: Uint8Array, options: SealOpti
   return concatBytes(parts);
 }
 
-/** The original bytes, or null if the key is wrong, the magic differs, or anything was changed. */
+/**
+ * The original bytes, or null if the key is wrong, the magic differs, or
+ * anything was changed. Never returns part of the data. Throws a TypeError
+ * only on a key that isn't 32 bytes or a bad magic.
+ */
 export async function open(sealed: Uint8Array, key: Uint8Array, options: OpenOptions = {}): Promise<Uint8Array | null> {
   checkKey(key);
   const magic = checkMagic(options.magic ?? DEFAULT_MAGIC);

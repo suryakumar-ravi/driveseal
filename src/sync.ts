@@ -6,6 +6,7 @@
 
 /** An item the app has, and whether its bytes are on this device. */
 export interface LocalItem {
+  /** The item's id, as given to `nameOf`. */
   id: string;
   /** False when the item is known but its bytes aren't here (still being fetched, say). */
   here: boolean;
@@ -13,9 +14,11 @@ export interface LocalItem {
 
 /** A stored file, with at least its name. */
 export interface NamedFile {
+  /** The file's name in storage. */
   name: string;
 }
 
+/** What `planSync` says a backup should do with item files. */
 export interface SyncPlan<F extends NamedFile> {
   /** Ids of items whose bytes are here but not in storage, in the order given. */
   upload: string[];
@@ -29,6 +32,9 @@ export interface SyncPlan<F extends NamedFile> {
  * What a backup does with item files. Every item the app still has keeps its
  * file, even one whose bytes aren't here. Read `items` before the main backup
  * is made, so that every file the backup points at is kept.
+ *
+ * `nameOf` gives an item's file name: `(id) => opaqueName(key, id)`, or any
+ * naming of your own, such as the one files already in storage were named by.
  */
 export function planSync<F extends NamedFile>(items: readonly LocalItem[], remote: readonly F[], nameOf: (id: string) => string): SyncPlan<F> {
   const byName = new Map<string, F>();
@@ -49,7 +55,10 @@ export function planSync<F extends NamedFile>(items: readonly LocalItem[], remot
   return { upload, kept, remove };
 }
 
-/** What a restore fetches: items whose bytes aren't here and whose files are in storage, in the order given. */
+/**
+ * What a restore fetches: items whose bytes aren't here and whose files are
+ * in storage, in the order given. `nameOf` is the same as for `planSync`.
+ */
 export function planRestore<I extends LocalItem, F extends NamedFile>(
   items: readonly I[],
   remote: readonly F[],

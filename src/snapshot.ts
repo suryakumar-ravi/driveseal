@@ -15,32 +15,43 @@ export type SqlValue = string | number | null | Uint8Array;
  * bindings. A transaction's `tx` may be the same object as the database.
  */
 export interface SqlDb {
+  /** Runs a statement that returns no rows. */
   runAsync(sql: string, params: SqlValue[]): Promise<unknown>;
+  /** Every row a query returns, as objects keyed by column name. */
   getAllAsync<T>(sql: string, params: SqlValue[]): Promise<T[]>;
+  /** The first row a query returns, or null. */
   getFirstAsync<T>(sql: string, params: SqlValue[]): Promise<T | null>;
+  /** Runs `task` in one transaction, committing when it resolves and rolling back when it throws. */
   withTransactionAsync(task: (tx: SqlDb) => Promise<void>): Promise<void>;
 }
 
 /** Bytes go into the JSON as base64. */
 export interface SnapBytes {
+  /** The bytes as standard base64. */
   b64: string;
 }
 
+/** A value in a snapshot: as in SQLite, with bytes as `SnapBytes`. */
 export type SnapValue = string | number | null | SnapBytes;
 
+/** One table's rows. */
 export interface TableRows {
+  /** Column names, in the order of each row's values. */
   columns: string[];
+  /** One array of values per row. */
   rows: SnapValue[][];
 }
 
+/** A database's rows as plain JSON. */
 export interface Snapshot {
   /** The schema version (`PRAGMA user_version`) the rows were read at. */
   schema: number;
   tables: Record<string, TableRows>;
 }
 
+/** Options for `takeSnapshot` and `restoreSnapshot`. */
 export interface SnapshotOptions {
-  /** Tables to leave out, such as caches or large blobs stored elsewhere. */
+  /** Tables to leave out, such as caches or large blobs stored elsewhere. A restore skips them too. */
   skipTables?: readonly string[];
 }
 
