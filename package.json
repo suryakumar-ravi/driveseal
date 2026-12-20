@@ -43,11 +43,12 @@
     "typecheck": "tsc --noEmit",
     "prepublishOnly": "npm run typecheck && npm test && npm run build"
   },
-  "dependencies": {
+  "peerDependencies": {
     "tweetnacl": "^1.0.3"
   },
   "devDependencies": {
     "@types/node": "^22.20.8",
+    "tweetnacl": "^1.0.3",
     "typescript": "~6.0.3",
     "vitest": "^5.1.2"
   }
