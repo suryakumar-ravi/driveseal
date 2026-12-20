@@ -1,0 +1,53 @@
+{
+  "name": "driveseal",
+  "version": "0.1.0",
+  "description": "Sealed backups in Google Drive's hidden app folder: chunked XSalsa20-Poly1305 encryption that detects reordered, dropped or cut-off chunks, a small appDataFolder client, and SQLite snapshots.",
+  "keywords": [
+    "backup",
+    "encryption",
+    "google-drive",
+    "appdatafolder",
+    "secretbox",
+    "xsalsa20-poly1305",
+    "tweetnacl",
+    "sqlite",
+    "react-native",
+    "end-to-end"
+  ],
+  "license": "MIT",
+  "author": "Surya",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "CHANGELOG.md",
+    "LICENSE"
+  ],
+  "sideEffects": false,
+  "engines": {
+    "node": ">=18"
+  },
+  "scripts": {
+    "build": "rm -rf dist && tsc -p tsconfig.build.json",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit",
+    "prepublishOnly": "npm run typecheck && npm test && npm run build"
+  },
+  "dependencies": {
+    "tweetnacl": "^1.0.3"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.8",
+    "typescript": "~6.0.3",
+    "vitest": "^5.1.2"
+  }
+}
