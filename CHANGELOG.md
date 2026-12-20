@@ -1,6 +1,6 @@
 # Changelog
 
-## 1.0.0 (unreleased)
+## 1.0.0 (2026-12-20)
 
 The API is frozen: every export has its final name and documentation. The sealed format is unchanged; data sealed by 0.1 opens with 1.0, and with the same key and random prefix both seal to the same bytes.
 

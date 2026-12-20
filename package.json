@@ -1,6 +1,6 @@
 {
   "name": "driveseal",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "description": "End-to-end encrypted backup and restore to Google Drive's hidden appDataFolder (app data) for React Native, Expo, browsers and Node: chunked XSalsa20-Poly1305 encryption, a small Drive REST client, and SQLite backup and restore.",
   "keywords": [
     "backup",
